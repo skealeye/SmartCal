@@ -136,7 +136,7 @@ Hidden meetings and meeting colors are stored in `%APPDATA%\SmartCal\settings.js
 
 - Log: `%APPDATA%\SmartCal\smartcal.log` (also Qt's own warnings). If SmartCal ever crashes outright, `%APPDATA%\SmartCal\crash.log` holds the Python stack at the moment of the crash.
 - The popup flickers: start SmartCal with `SMARTCAL_DEBUG_UI=1`; the log then records, with millisecond timestamps, every rebuild, relayout, height change, effect, frame setup, drawer slide and activation change of the popup (no meeting titles), which shows what changed on screen while nobody touched it.
-- Calendar stops syncing after about a week: sign in again (see 7-day expiry above).
+- Calendar stops syncing after about a week: sign in again (see 7-day expiry above). **Settings > Accounts** marks the account **Sign-in expired**; click **Sign in again** next to it (Google's page pre-selects that account). Its meetings, colors and settings are kept: no need to remove and re-add it.
 - Chat says no key: check `%APPDATA%\SmartCal\.env`.
 - Test without touching your real data: set `SMARTCAL_NO_SYSTEM_WRITES=1` (no Run key or toast app-id registry writes) and `SMARTCAL_DATA_DIR=<folder>` (use that folder instead of `%APPDATA%\SmartCal`).
 

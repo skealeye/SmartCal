@@ -146,7 +146,9 @@ def main() -> int:
             return
         dlg = SettingsDialog(settings, cache, list_accounts, tray.add_account,
                              remove_account_and_refresh, signin_pending=tray.signin_pending,
-                             on_cancel_signin=tray.cancel_signin)
+                             on_cancel_signin=tray.cancel_signin,
+                             status_provider=popup.account_status,
+                             on_reauth=tray.add_account)
         dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dlg.applied.connect(on_settings_applied)
         tray.signin_changed.connect(dlg.refresh_signin)
@@ -217,6 +219,14 @@ def main() -> int:
 
     worker.synced.connect(on_synced)
     worker.status.connect(guarded(popup.set_account_status))
+
+    @guarded
+    def on_status(_account: str, _status: str) -> None:
+        # An expired sign-in shows (and a fixed one stops showing) "Sign in again".
+        if dialog_ref and dialog_visible(dialog_ref[0]):
+            dialog_ref[0].sync_reauth()
+
+    worker.status.connect(on_status)
 
     timer = QTimer()
     timer.setInterval(30_000)

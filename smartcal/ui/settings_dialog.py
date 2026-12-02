@@ -147,8 +147,14 @@ class SettingsDialog(TrayDialog):
     OBJECT_NAME = "settingsDialog"
 
     def __init__(self, settings, cache, accounts_provider, on_add_account, on_remove_account,
-                 parent=None, signin_pending=None, on_cancel_signin=None):
+                 parent=None, signin_pending=None, on_cancel_signin=None,
+                 status_provider=None, on_reauth=None):
         super().__init__(parent)
+        # v0.16.4: account -> last sync status ("reauth" = sign-in expired), and the
+        # action that signs that account in again (Google's page pre-selects it).
+        self._status_provider = status_provider or (lambda _a: None)
+        self._on_reauth = on_reauth or (lambda _a: on_add_account())
+        self.reauth_buttons: dict[str, QPushButton] = {}
         self.settings, self.cache = settings, cache
         self._accounts_provider = accounts_provider
         self._on_add, self._on_remove = on_add_account, on_remove_account
@@ -571,6 +577,14 @@ class SettingsDialog(TrayDialog):
         self.add_button.setVisible(not pending)
         self.signin_label.setVisible(pending)
         self.cancel_signin_button.setVisible(pending)
+        for button in self.reauth_buttons.values():
+            button.setEnabled(not pending)
+
+    def _reauth(self, account: str) -> None:
+        if self._signin_pending():
+            return
+        self._on_reauth(account)
+        self.refresh_signin()
 
     def _add(self) -> None:
         self._on_add()
@@ -592,6 +606,7 @@ class SettingsDialog(TrayDialog):
                    if self._account_changed(a)}
         self.account_list.clear()
         self.account_shown, self._account_orig = {}, {}
+        self.reauth_buttons = {}
         for account in self._accounts_provider():
             # The email is drawn by the row's own label (elided in the middle when
             # long, never under the checkbox); the item keeps the account as data.
@@ -604,6 +619,19 @@ class SettingsDialog(TrayDialog):
             label = ElidedLabel(account)
             label.setObjectName("account")
             row_lay.addWidget(label, 1)
+            if self._status_provider(account) == "reauth":
+                expired = QLabel("Sign-in expired")
+                expired.setObjectName("accountExpired")
+                expired.setStyleSheet(f"color: {theme.WARN};")
+                row_lay.addWidget(expired)
+                again = QPushButton("Sign in again")
+                again.setToolTip(f"Sign in to {account} again (its meetings and "
+                                 "settings are kept)")
+                again.clicked.connect(lambda _c=False, a=account: self._reauth(a))
+                again.setEnabled(not self._signin_pending())
+                add_press_scale(again)
+                row_lay.addWidget(again)
+                self.reauth_buttons[account] = again
             box = QCheckBox("Show in SmartCal")
             box.setToolTip("Show this account's meetings in SmartCal")
             shown = not self.settings.is_account_hidden(account)
@@ -614,6 +642,12 @@ class SettingsDialog(TrayDialog):
             self.account_list.setItemWidget(item, row)
             self.account_shown[account] = box
         self._sync_remove()
+
+    def sync_reauth(self) -> None:
+        """Relist the accounts only when which of them need signing in again changed."""
+        expired = {a for a in self._accounts_provider() if self._status_provider(a) == "reauth"}
+        if expired != set(self.reauth_buttons):
+            self.refresh_accounts()
 
     def _sync_remove(self) -> None:
         self.remove_button.setEnabled(self.account_list.currentItem() is not None)

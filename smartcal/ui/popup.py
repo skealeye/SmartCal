@@ -357,6 +357,10 @@ class AgendaPopup(winframe.FramedWindow, QWidget):
         self._statuses[account] = status
         self._update_status()
 
+    def account_status(self, account: str) -> str | None:
+        """The account's last sync status ("ok", "offline", "reauth", "error") or None."""
+        return self._statuses.get(account)
+
     def prune_accounts(self, accounts) -> None:
         """Forget statuses of accounts that no longer exist."""
         keep = set(accounts)

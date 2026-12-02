@@ -461,7 +461,8 @@ class TrayController(QSystemTrayIcon):
         else:
             self.add_account()
 
-    def add_account(self) -> None:
+    def add_account(self, account: str | None = None) -> None:
+        """Sign in a new account, or (with `account`) sign that account in again."""
         if self.signin_pending():
             return
         self._add_gen += 1
@@ -474,7 +475,7 @@ class TrayController(QSystemTrayIcon):
         def work() -> None:
             status, message = "ok", ""
             try:
-                self._add_account_fn("new")
+                self._add_account_fn(account or "new")
             except google_auth.SignInCancelled:
                 status = "cancelled"
             except google_auth.SignInTimedOut:

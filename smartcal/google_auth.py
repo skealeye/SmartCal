@@ -147,8 +147,10 @@ class SignIn:
                     raise SignInCancelled()
                 self.port = port
             try:
+                # Signing an account in again: Google's page pre-selects it.
+                hint = {"login_hint": label} if "@" in label else {}
                 creds = flow.run_local_server(port=port, open_browser=True,
-                                              timeout_seconds=SIGNIN_TIMEOUT)
+                                              timeout_seconds=SIGNIN_TIMEOUT, **hint)
             except Exception as exc:
                 if self.cancel_requested:
                     raise SignInCancelled() from None
@@ -192,7 +194,8 @@ SIGN_IN = SignIn()
 def add_account(label: str) -> str:
     """Run the browser consent flow; store the token; return the account email.
 
-    `label` is only a hint; identity is the primary calendar id. Raises
+    `label` is only a hint (an email pre-selects that account on Google's page);
+    identity is the primary calendar id. Raises
     SignInCancelled if SIGN_IN.cancel() was called meanwhile.
     """
     return SIGN_IN.run(label)
